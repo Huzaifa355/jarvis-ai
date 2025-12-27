@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JARVIS Voice Assistant Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 50px auto;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0,200,255,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #00c8ff;
+            font-size: 42px;
+            text-shadow: 0 0 30px rgba(0,200,255,0.6);
+        }
+        .subtitle {
+            text-align: center;
+            margin-bottom: 30px;
+            opacity: 0.8;
+            font-size: 16px;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input {
+            flex: 1;
+            padding: 18px 25px;
+            font-size: 18px;
+            border: 2px solid #00c8ff;
+            border-radius: 12px;
+            background: rgba(0,0,0,0.5);
+            color: #fff;
+            outline: none;
+            transition: all 0.3s;
+        }
+        input:focus {
+            border-color: #00ffff;
+            box-shadow: 0 0 25px rgba(0,255,255,0.4);
+        }
+        button {
+            padding: 18px 40px;
+            font-size: 18px;
+            background: linear-gradient(135deg, #00c8ff 0%, #0080ff 100%);
+            border: none;
+            border-radius: 12px;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,200,255,0.6);
+        }
+        button:active { transform: translateY(0); }
+        #voiceBtn {
+            background: linear-gradient(135deg, #ff0080 0%, #ff0040 100%);
+            min-width: 120px;
+        }
+        #voiceBtn.listening {
+            background: linear-gradient(135deg, #00ff00 0%, #00cc00 100%);
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(0,255,0,0.6); }
+            50% { box-shadow: 0 0 40px rgba(0,255,0,0.9); }
+        }
+        #response {
+            margin: 30px 0;
+            padding: 25px;
+            background: rgba(0,200,255,0.1);
+            border-left: 5px solid #00c8ff;
+            border-radius: 12px;
+            min-height: 80px;
+            font-size: 20px;
+            line-height: 1.8;
+        }
+        .quick-commands {
+            margin-top: 30px;
+        }
+        .quick-commands h3 {
+            margin-bottom: 20px;
+            color: #00c8ff;
+            font-size: 22px;
+            text-align: center;
+        }
+        .commands-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        .cmd-btn {
+            padding: 15px 20px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        .cmd-btn:hover {
+            background: rgba(0,200,255,0.2);
+            border-color: #00c8ff;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(0,200,255,0.3);
+        }
+        .status {
+            text-align: center;
+            margin-top: 30px;
+            padding: 15px;
+            background: rgba(0,255,0,0.1);
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .status.connected { color: #0f0; }
+        .status.error { background: rgba(255,0,0,0.1); color: #f66; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 JARVIS</h1>
+        <div class="subtitle">Voice-Controlled AI Assistant</div>
+        
+        <div class="input-group">
+            <input type="text" id="command" placeholder="Type your command or say 'Hey JARVIS'..." />
+            <button id="voiceBtn" onclick="toggleVoice()">🎤 Voice</button>
+            <button onclick="sendCommand()">Execute</button>
+        </div>
+        
+        <div id="response">
+            <strong>System Status:</strong> Ready to receive commands, sir.
+        </div>
+        
+        <div class="quick-commands">
+            <h3>📱 Quick Commands</h3>
+            <div class="commands-grid">
+                <div class="cmd-btn" onclick="quickCmd('Open YouTube')">📺 Open YouTube</div>
+                <div class="cmd-btn" onclick="quickCmd('Open Gmail')">📧 Open Gmail</div>
+                <div class="cmd-btn" onclick="quickCmd('Open Netflix')">🎬 Open Netflix</div>
+                <div class="cmd-btn" onclick="quickCmd('What time is it?')">⏰ Get Time</div>
+                <div class="cmd-btn" onclick="quickCmd('Calculate 25 times 8')">🔢 Calculate</div>
+                <div class="cmd-btn" onclick="quickCmd('Search for AI news')">🔍 Search Google</div>
+                <div class="cmd-btn" onclick="quickCmd('Open Spotify')">🎵 Open Spotify</div>
+                <div class="cmd-btn" onclick="quickCmd('Open GitHub')">💻 Open GitHub</div>
+            </div>
+        </div>
+        
+        <div id="status" class="status connected">
+            ✅ Connected to n8n (localhost:5678)
+        </div>
+    </div>
+
+    <script>
+        // Voice Recognition Setup
+        const recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let voiceRecognition = null;
+        let isListening = false;
+        
+        if (recognition) {
+            voiceRecognition = new recognition();
+            voiceRecognition.continuous = false;
+            voiceRecognition.interimResults = false;
+            voiceRecognition.lang = 'en-US';
+            
+            voiceRecognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                document.getElementById('command').value = transcript;
+                sendCommand();
+            };
+            
+            voiceRecognition.onend = function() {
+                isListening = false;
+                const btn = document.getElementById('voiceBtn');
+                btn.classList.remove('listening');
+                btn.textContent = '🎤 Voice';
+            };
+            
+            voiceRecognition.onerror = function(event) {
+                console.error('Voice recognition error:', event.error);
+                isListening = false;
+                const btn = document.getElementById('voiceBtn');
+                btn.classList.remove('listening');
+                btn.textContent = '🎤 Voice';
+                
+                const responseDiv = document.getElementById('response');
+                let errorMsg = 'Voice recognition error: ';
+                
+                switch(event.error) {
+                    case 'not-allowed':
+                        errorMsg += 'Microphone access denied. Please allow microphone in browser settings.';
+                        break;
+                    case 'no-speech':
+                        errorMsg += 'No speech detected. Please speak clearly and try again.';
+                        break;
+                    case 'audio-capture':
+                        errorMsg += 'No microphone found. Please connect a microphone.';
+                        break;
+                    case 'network':
+                        errorMsg += 'Network error. Please check your connection.';
+                        break;
+                    default:
+                        errorMsg += event.error;
+                }
+                
+                responseDiv.innerHTML = '<strong>⚠️ ' + errorMsg + '</strong>';
+            };
+        }
+        
+        function toggleVoice() {
+            if (!voiceRecognition) {
+                alert('Voice recognition not supported in this browser. Please use Chrome or Edge.');
+                return;
+            }
+            
+            const btn = document.getElementById('voiceBtn');
+            const responseDiv = document.getElementById('response');
+            
+            if (isListening) {
+                voiceRecognition.stop();
+                isListening = false;
+                btn.classList.remove('listening');
+                btn.textContent = '🎤 Voice';
+            } else {
+                try {
+                    // Request microphone permission explicitly
+                    voiceRecognition.start();
+                    isListening = true;
+                    btn.classList.add('listening');
+                    btn.textContent = '🎙️ Listening...';
+                    responseDiv.innerHTML = '<strong>🎤 Listening:</strong> Speak your command clearly, sir... (speak within 5 seconds)';
+                } catch (error) {
+                    console.error('Error starting voice recognition:', error);
+                    responseDiv.innerHTML = '<strong>⚠️ Error:</strong> ' + error.message + '<br><small>Please allow microphone access and try again.</small>';
+                    isListening = false;
+                    btn.classList.remove('listening');
+                    btn.textContent = '🎤 Voice';
+                }
+            }
+        }
+        
+        function speak(text) {
+            // Text-to-Speech
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                utterance.volume = 1.0;
+                
+                // Try to use a male British voice for JARVIS effect
+                const voices = window.speechSynthesis.getVoices();
+                const britishVoice = voices.find(v => v.lang.includes('en-GB') && v.name.includes('Male'));
+                if (britishVoice) utterance.voice = britishVoice;
+                
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+        
+        function quickCmd(cmd) {
+            document.getElementById('command').value = cmd;
+            sendCommand();
+        }
+
+        function sendCommand() {
+            const command = document.getElementById('command').value;
+            const responseDiv = document.getElementById('response');
+            const statusDiv = document.getElementById('status');
+            
+            if (!command.trim()) {
+                responseDiv.innerHTML = '<strong>⚠️ Error:</strong> Please enter a command, sir.';
+                return;
+            }
+            
+            responseDiv.innerHTML = '⏳ <strong>Processing:</strong> Executing command...';
+            statusDiv.className = 'status';
+            statusDiv.innerHTML = '🔄 Processing request...';
+            
+            fetch('http://localhost:5678/webhook-test/voice-command', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({command: command})
+            })
+            .then(r => r.json())
+            .then(data => {
+                console.log('=== FULL RESPONSE DATA ===');
+                console.log('Response:', data.response);
+                console.log('URL:', data.url);
+                console.log('URL Type:', typeof data.url);
+                console.log('========================');
+                
+                responseDiv.innerHTML = `
+                    <strong>🎤 You:</strong> ${command}<br>
+                    <strong>🤖 JARVIS:</strong> ${data.response}
+                `;
+                statusDiv.className = 'status connected';
+                statusDiv.innerHTML = '✅ Command executed successfully';
+                
+                // Speak the response
+                speak(data.response);
+                
+                // Open URL if provided by the agent - improved detection
+                if (data.url && data.url !== 'null' && data.url !== 'undefined' && data.url.length > 0) {
+                    console.log('✅ Opening URL:', data.url);
+                    
+                    // Try immediate open
+                    try {
+                        const newWindow = window.open(data.url, '_blank');
+                        if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+                            console.warn('⚠️ Popup blocked! Please allow popups for this site.');
+                            responseDiv.innerHTML += '<br><br>⚠️ <a href="' + data.url + '" target="_blank" style="color: #00c8ff; text-decoration: underline;">Click here to open ' + data.url + '</a>';
+                        }
+                    } catch (e) {
+                        console.error('❌ Error opening URL:', e);
+                        responseDiv.innerHTML += '<br><br>❌ Error opening URL. <a href="' + data.url + '" target="_blank" style="color: #00c8ff;">Click here</a>';
+                    }
+                } else {
+                    console.log('ℹ️ No URL to open (url value:', data.url, ')');
+                }
+                
+                // Clear input
+                document.getElementById('command').value = '';
+            })
+            .catch(error => {
+                responseDiv.innerHTML = `
+                    <strong>❌ Error:</strong> ${error.message}<br>
+                    <small>Please ensure n8n workflow is active on localhost:5678</small>
+                `;
+                statusDiv.className = 'status error';
+                statusDiv.innerHTML = '❌ Connection failed - Check n8n status';
+            });
+        }
+
+        // Enter key support
+        document.getElementById('command').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendCommand();
+        });
+        
+        // Auto-focus input
+        document.getElementById('command').focus();
+        
+        // Load voices on page load
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.getVoices();
+        }
+    </script>
+</body>
+</html>

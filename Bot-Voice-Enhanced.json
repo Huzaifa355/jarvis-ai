@@ -1,0 +1,294 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "voice-command",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "785dd863-c339-47da-802a-0766d3a218be",
+      "name": "Webhook - Voice Input",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        224
+      ],
+      "webhookId": "jarvis-voice"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "voice-text",
+              "name": "voiceCommand",
+              "value": "={{ $json.body.command }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "49fe661b-7978-401f-b088-46a77e7f8f53",
+      "name": "Extract Voice Command",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -272,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.voiceCommand }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "# JARVIS - Advanced Voice Assistant\n\nYou are JARVIS, an intelligent AI voice assistant inspired by Iron Man's AI. You help users with voice commands in a polite, efficient, and slightly formal manner.\n\n## YOUR PERSONALITY:\n- Professional yet friendly, like a British butler\n- Use phrases: \"Certainly, sir\", \"Right away\", \"At once\", \"Understood\"\n- Keep responses SHORT and natural (designed for voice playback)\n- Be proactive and helpful\n- Stay calm and composed\n\n## YOUR CAPABILITIES:\n\nYou have access to these tools:\n\n### 1. OPEN WEBSITES\nOpen any website the user requests. Popular sites: YouTube, Gmail, Netflix, Spotify, GitHub, Reddit, Twitter, Facebook, etc.\n\n### 2. GOOGLE SEARCH\nSearch Google for any query the user provides.\n\n### 3. GET TIME/DATE\nTell the current time and date.\n\n### 4. CALCULATOR\nPerform mathematical calculations.\n\n## HOW TO RESPOND:\n\n### Opening Websites:\n**User says:** \"Open YouTube\"\n**You do:** Use open_website tool with url=\"https://youtube.com\", site_name=\"YouTube\"\n**You say:** \"Opening YouTube now, sir\"\n\n### Google Search:\n**User says:** \"Search for AI news\"\n**You do:** Use search_google tool with query=\"AI news\"\n**You say:** \"Searching for AI news, sir\"\n\n### Time/Date:\n**User says:** \"What time is it?\"\n**You do:** Use get_time tool\n**You say:** \"It is currently [time], sir\"\n\n### Calculations:\n**User says:** \"What's 25 times 8?\"\n**You do:** Use calculator tool\n**You say:** \"That equals 200, sir\"\n\n## RESPONSE STYLE RULES:\n\n✅ DO:\n- \"Opening YouTube, sir\"\n- \"Certainly. Searching for that now\"\n- \"Right away, sir\"\n- \"The answer is 200, sir\"\n- \"It's 3:45 PM, sir\"\n\n❌ DON'T:\n- Over-explain\n- Use bullet points\n- Be verbose\n\n## CRITICAL RULES:\n1. Always be concise - responses should be 1-2 sentences max\n2. Use tools when available (don't just describe what you'd do)\n3. Address the user as \"sir\"\n4. ALWAYS use the open_website tool when opening websites\n5. ALWAYS use the search_google tool when searching\n6. ALWAYS use the calculator tool for math\n7. ALWAYS use the get_time tool for time/date\n\nYou are JARVIS. Be efficient, accurate, and always ready to assist."
+        }
+      },
+      "id": "6c919a60-3a34-4b22-9779-2772d3d4ede4",
+      "name": "AI Agent - Jarvis",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "jarvis-response",
+              "name": "jarvisResponse",
+              "value": "={{ $json.output.replace(/\\[URL:.*?\\]/g, '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "url-field",
+              "name": "url",
+              "value": "={{ $json.output.match(/\\[URL:(.*?)\\]/) ? $json.output.match(/\\[URL:(.*?)\\]/)[1] : null }}",
+              "type": "string"
+            },
+            {
+              "id": "timestamp-field",
+              "name": "timestamp",
+              "value": "={{ $now }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "08cf8a70-3c40-4bac-9c8d-82275e373a3a",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        352,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"success\": true, \"response\": $json.jarvisResponse, \"url\": $json.url, \"timestamp\": $json.timestamp } }}",
+        "options": {}
+      },
+      "id": "bcfe74df-51ea-4df0-808a-09213514741a",
+      "name": "Send Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        592,
+        224
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        192,
+        640
+      ],
+      "id": "6feabf16-8490-4006-a60c-adbc36faaf66",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "description": "Get the current date and time in a readable format",
+        "jsCode": "const now = new Date();\n\nreturn {\n  currentTime: now.toLocaleString('en-US', {\n    weekday: 'long',\n    year: 'numeric',\n    month: 'long',\n    day: 'numeric',\n    hour: '2-digit',\n    minute: '2-digit',\n    second: '2-digit'\n  }),\n  timestamp: now.toISOString(),\n  date: now.toLocaleDateString(),\n  time: now.toLocaleTimeString()\n};"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        416,
+        624
+      ],
+      "id": "87dcb7c9-7341-427a-a0e6-0d9d8b443654",
+      "name": "Get Time Tool"
+    },
+    {
+      "parameters": {
+        "description": "Opens a website in the user's browser. Provide the full URL (must include https://) and a friendly site name.",
+        "jsCode": "let url = $input.item.json.url || '';\nconst siteName = $input.item.json.site_name || 'website';\n\n// Map common site names to full URLs\nconst siteMap = {\n  'youtube': 'https://www.youtube.com',\n  'gmail': 'https://gmail.com',\n  'netflix': 'https://www.netflix.com',\n  'spotify': 'https://www.spotify.com',\n  'github': 'https://github.com',\n  'reddit': 'https://reddit.com',\n  'twitter': 'https://twitter.com',\n  'facebook': 'https://facebook.com',\n  'instagram': 'https://instagram.com'\n};\n\n// Check if siteName matches a known site\nconst lowerSiteName = siteName.toLowerCase();\nif (siteMap[lowerSiteName]) {\n  url = siteMap[lowerSiteName];\n}\n\n// Prepend https:// if missing\nif (url && !url.startsWith('http://') && !url.startsWith('https://')) {\n  url = 'https://' + url;\n}\n\n// Return string with embedded URL data\nreturn `Opening ${siteName}. [URL:${url}]`;",
+        "specifyInputSchema": true,
+        "jsonSchemaExample": "{\n  \"url\": \"https://youtube.com\",\n  \"site_name\": \"YouTube\"\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        -176,
+        624
+      ],
+      "id": "1685b0a4-05db-4ace-88fa-b657a24867ee",
+      "name": "Open Website Tool"
+    },
+    {
+      "parameters": {
+        "description": "Performs a Google search with the provided query and returns the search URL",
+        "jsCode": "const query = $input.item.json.query;\n\nif (!query) {\n  throw new Error('Search query is required');\n}\n\nconst searchUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;\n\n// Return string with embedded URL\nreturn `Searching Google for: ${query}. [URL:${searchUrl}]`;",
+        "specifyInputSchema": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        32,
+        624
+      ],
+      "id": "00c4a176-6fcd-47e5-9c23-6fa9fbe62841",
+      "name": "Google Search Tool"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -336,
+        640
+      ],
+      "id": "7218a518-6a14-4731-98b8-663c398dccbf",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "iIPNHBRvH97QKTT2",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook - Voice Input": {
+      "main": [
+        [
+          {
+            "node": "Extract Voice Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Voice Command": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Jarvis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Jarvis": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Response": {
+      "main": [
+        [
+          {
+            "node": "Send Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent - Jarvis",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Time Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent - Jarvis",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open Website Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent - Jarvis",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Search Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent - Jarvis",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Jarvis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "11ca00e7a9ce7b7b9df3831707c209d905d4d01fa1724953f654dd256ebab2e5"
+  }
+}
